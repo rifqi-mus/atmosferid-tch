@@ -28,19 +28,20 @@ const submitted=JSON.parse(answers);
 if(!Array.isArray(submitted)||submitted.length!==8||submitted.some((answer)=>typeof answer!=='string'||!answer.trim()))throw new Error('E2E_INTERVIEW_ANSWERS must be an array of exactly eight non-empty strings.');
 console.log('1/5 Auth session and ownership');
 if(process.env.E2E_CREATE_PROJECT==='true'){
-  await call('/v1/auth/profile',{method:'POST',body:{displayName:'Client Uji E2E',businessName:'Usaha Contoh Uji',businessField:'Layanan digital',city:'Tuban',representativeConfirmed:true}});
+  if(process.env.E2E_SKIP_PROFILE_UPDATE!=='true')await call('/v1/auth/profile',{method:'POST',body:{displayName:'Client Uji E2E',businessName:'Usaha Contoh Uji',businessField:'Layanan digital',city:'Tuban',representativeConfirmed:true}});
   const created=await call('/v1/projects',{method:'POST',body:{title:`E2E trial ${new Date().toISOString()}`,consents:{terms:true,privacy:true,voiceRecording:true}}});
   projectId=created.project.id;
-  console.log(`Created dedicated test project: ${projectId}`);
+  console.log('Created dedicated test project.');
 }
 const projects=await call('/v1/projects');
 if(!projects.projects.some((project)=>project.id===projectId))throw new Error('Test project is not owned by authenticated account.');
 console.log('2/5 Interview turn persistence and brief completeness');
-const interview=process.env.E2E_RESUME_APPROVED_BRIEF==='true'?await call(`/v1/projects/${projectId}/interview`):null;
+const interview=await call(`/v1/projects/${projectId}/interview`);
 if(process.env.E2E_RESUME_APPROVED_BRIEF!=='true'){
-  for(const answer of submitted)await call(`/v1/projects/${projectId}/interview/turn`,{method:'POST',body:{answer}});
+  const completedTurns=interview.messages.filter((message)=>message.role==='client').length;
+  for(const answer of submitted.slice(completedTurns))await call(`/v1/projects/${projectId}/interview/turn`,{method:'POST',body:{answer}});
 }
-const currentInterview=interview??await call(`/v1/projects/${projectId}/interview`);
+const currentInterview=await call(`/v1/projects/${projectId}/interview`);
 if(!currentInterview.brief||!Object.values(currentInterview.brief.completeness).every(Boolean))throw new Error('Interview did not produce a complete brief.');
 console.log('3/5 Brief approval and server-side generation gate');
 if(!currentInterview.brief.approved_at)await call(`/v1/projects/${projectId}/brief/approve`,{method:'POST',body:{briefId:currentInterview.brief.id}});
@@ -50,7 +51,7 @@ if(beforeGenerate.status==='ready'&&beforeGenerate.demo?.private_url){
   queued={jobId:'existing ready demo'};
 }else{
   try{queued=await call(`/v1/projects/${projectId}/generate`,{method:'POST',body:{}});}
-  catch(error){if(!String(error.message).includes('409'))throw error;queued={jobId:'existing queued job'};}
+  catch(error){if(!/-> 409: Project (?:sedang diproses|sudah berada di antrean)\./.test(String(error.message)))throw error;queued={jobId:'existing queued job'};}
 }
 console.log(`4/5 Generation job ${queued.jobId}`);
 const deadline=Date.now()+Number(process.env.E2E_TIMEOUT_MS??600000);

@@ -14,14 +14,14 @@ async function callGemini(messages: { role: 'user' | 'model'; text: string }[], 
   const model = process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite';
   const payloadBody=JSON.stringify({ systemInstruction: { parts: [{ text: `${systemPrompt}\n\nBrief yang sudah tercatat (jangan menimpa dengan tebakan): ${JSON.stringify(currentBrief)}` }] }, contents: messages.map((m) => ({ role: m.role, parts: [{ text: m.text }] })), generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } });
   let response:Response|undefined;
-  for(let attempt=0;attempt<3;attempt++){
+  for(let attempt=0;attempt<5;attempt++){
     try{
       response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},body:payloadBody,signal:AbortSignal.timeout(45000)});
       if(response.ok||![429,500,502,503,504].includes(response.status))break;
-      if(attempt<2)await new Promise((resolve)=>setTimeout(resolve,750*(attempt+1)));
+      if(attempt<4)await new Promise((resolve)=>setTimeout(resolve,1000*(attempt+1)));
     }catch(error){
-      if(attempt===2)throw new Error('AI_NETWORK_ERROR');
-      await new Promise((resolve)=>setTimeout(resolve,750*(attempt+1)));
+      if(attempt===4)throw new Error('AI_NETWORK_ERROR');
+      await new Promise((resolve)=>setTimeout(resolve,1000*(attempt+1)));
     }
   }
   if (!response?.ok) {
