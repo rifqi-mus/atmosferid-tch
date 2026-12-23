@@ -1,6 +1,7 @@
 const form = document.querySelector('#otp-form');
 const notice = document.querySelector('#notice');
 const apiBase = window.ATM_API_BASE_URL ?? 'http://localhost:3001';
+const apiHeaders = apiBase.includes('.ngrok-free.dev') ? { 'ngrok-skip-browser-warning': '1' } : {};
 const otpInput = document.querySelector('#otp');
 const sendButton = form.querySelector('button[type="submit"]');
 const verifyButton = document.querySelector('#verify');
@@ -9,7 +10,7 @@ let session = null;
 function message(text) { notice.textContent = text; }
 
 async function api(path, body, method = 'POST') {
-  const response = await fetch(`${apiBase}${path}`, { method, headers: { Authorization: `Bearer ${session.access_token}`, 'content-type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  const response = await fetch(`${apiBase}${path}`, { method, headers: { ...apiHeaders, Authorization: `Bearer ${session.access_token}`, 'content-type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error ?? 'Permintaan belum berhasil.');
   return data;
@@ -197,7 +198,7 @@ async function renderInterview(root, projectId) {
     if(!recordedChunks.length)return;transcribeButton.disabled=true;voiceStatus.textContent='Mengubah suara menjadi teks…';
     try{
       const blob=new Blob(recordedChunks,{type:recorder?.mimeType||'audio/webm'});const formData=new FormData();formData.append('audio',blob,`jawaban.${blob.type.includes('mp4')?'m4a':'webm'}`);
-      const response=await fetch(`${apiBase}/v1/projects/${projectId}/interview/transcribe`,{method:'POST',headers:{Authorization:`Bearer ${session.access_token}`},body:formData});const data=await response.json();if(!response.ok)throw new Error(data.error??'Transkripsi gagal.');
+      const response=await fetch(`${apiBase}/v1/projects/${projectId}/interview/transcribe`,{method:'POST',headers:{...apiHeaders,Authorization:`Bearer ${session.access_token}`},body:formData});const data=await response.json();if(!response.ok)throw new Error(data.error??'Transkripsi gagal.');
       root.querySelector('#answer').value=data.transcript;answerKind='transcript';root.querySelector('#answer').focus();voiceStatus.textContent='Periksa dan edit transkrip sebelum mengirim jawaban. Audio tidak disimpan.';
     }catch(error){voiceStatus.textContent=error.message;transcribeButton.disabled=false;}
   });
