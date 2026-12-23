@@ -1,0 +1,6 @@
+{
+  "name":"atmosferid-ai-builder-worker","private":true,"type":"module",
+  "scripts":{"generate":"tsx jobs/generate.ts","check-demo":"tsx checker/check-demo.ts","e2e:p1":"node checker/e2e-p1.mjs","typecheck":"tsc --noEmit","test:checker":"tsx --test checker/check-demo.test.ts"},
+  "dependencies":{"@supabase/supabase-js":"^2.49.1","bullmq":"5.40.3","dotenv":"^16.4.7","ioredis":"^5.4.2","playwright":"^1.51.0"},
+  "devDependencies":{"@types/node":"^22.13.4","tsx":"^4.19.3","typescript":"^5.7.3"}
+}

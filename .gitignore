@@ -1,0 +1,9 @@
+node_modules/
+**/node_modules/
+.env
+.env.*
+!.env.example
+dist/
+playwright-report/
+test-results/
+supabase/.temp/
